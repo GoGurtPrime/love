@@ -348,6 +348,7 @@ struct bootp {
 
 #define IPPORT_TFTPD 69
 #define IPPORT_RSHD 514
+#define RSHD_HANDSHAKE_TIMEOUT 30	// Seconds to wait for each rsh handshake string
 #define INPORT_ANY 0
 #define MAX_LABEL_LENGTH 64
 #define MAX_TFTP_PATH_LENGTH 128
@@ -8378,7 +8379,7 @@ int RSHD::start_session(Socket& client_sock,		// - IN: Client socket
 	// Read second port number in ASCII
 	input.clear();
 	ret = this->read_input(client_sock,
-		0,
+		RSHD_HANDSHAKE_TIMEOUT,
 		'\0',
 		input);
 	if (ret < 1)
@@ -8715,7 +8716,7 @@ int RSHD::start_session(Socket& client_sock,		// - IN: Client socket
 	// Read remote username
 	input.clear();
 	ret = this->read_input(client_sock,
-		0,
+		RSHD_HANDSHAKE_TIMEOUT,
 		'\0',
 		input);
 	if (ret < 1)
@@ -8744,7 +8745,7 @@ int RSHD::start_session(Socket& client_sock,		// - IN: Client socket
 	// Read local username
 	input.clear();
 	ret = this->read_input(client_sock,
-		0,
+		RSHD_HANDSHAKE_TIMEOUT,
 		'\0',
 		input);
 	if (ret < 1)
@@ -8805,7 +8806,7 @@ int RSHD::start_session(Socket& client_sock,		// - IN: Client socket
 	// Read /bin/sh
 	input.clear();
 	ret = this->read_input(client_sock,
-		0,
+		RSHD_HANDSHAKE_TIMEOUT,
 		'\0',
 		input);
 	if (ret < 1)
