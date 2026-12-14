@@ -2802,6 +2802,7 @@ std::string args_trace_path;
 // NOTE: Free function declarations
 
 
+bool love_path_has_dotdot(const std::string&);
 int sync_printf(const char*,
 	...);
 int sync_dprintf(const char*,
@@ -10213,6 +10214,17 @@ int RSHD::parse(std::string& command_string,	// - IN: Command string
 			path.c_str());
 
 
+		// Check for dot dot special directory
+		if (::love_path_has_dotdot(path) == true)
+		{
+			sync_printf("[RSHD::parse] ERROR: Requested path \"%s\" contains \"..\" component\n",
+				path_string.c_str());
+
+
+			return -12;	// ERROR: Requested path contains ".." component
+		}
+
+
 		// Check for cached label path
 		if (cached_path.length() > 0)
 		{
@@ -10481,6 +10493,17 @@ int RSHD::parse(std::string& command_string,	// - IN: Command string
 				label.c_str());
 			sync_dprintf("[RSHD::parse] PATH: \"%s\"\n",
 				path.c_str());
+
+
+			// Check for dot dot special directory
+			if (::love_path_has_dotdot(path) == true)
+			{
+				sync_printf("[RSHD::parse] ERROR: Requested path \"%s\" contains \"..\" component\n",
+					command_words.at(2).c_str());
+
+
+				return -13;	// ERROR: Requested path contains ".." component
+			}
 
 
 			// Check for cached label path
@@ -12262,6 +12285,47 @@ long love_lseek(int file_desc,	// - IN: File descriptor where seek should take p
 }
 
 
+// Check a client supplied path for ".." components
+//
+//  Paths sent by a client are joined to the path of a label and must
+//  never leave it. Both '/' and '\\' are treated as separators, so the
+//  check does not depend on how the path is split later on.
+bool love_path_has_dotdot(const std::string& path)	// - IN: Client supplied path
+{
+	std::string component;
+	std::string::size_type index;
+
+
+	// Traverse path
+	for (index = 0;
+		index <= path.length();
+		index++)
+	{
+		// Check for end of component
+		if ((index == path.length()) ||
+			(path[index] == '/') ||
+			(path[index] == '\\'))
+		{
+			// Check for ".." component
+			if (component.compare("..") == 0)
+			{
+				return true;	// SUCCESS: Found ".."
+			}
+
+
+			component.clear();
+		}
+		else
+		{
+			component += path[index];
+		}
+	}
+
+
+	return false;	// SUCCESS: Couldn't find ".."
+}
+
+
 void print_syntax(void)
 {
 	printf("SYNTAX: love [-d] [-t <tracelog file>] <local hostname> <labels file>\n");
@@ -13200,6 +13264,17 @@ int TFTPD::start_session(Socket& server_sock,			// - IN: TFTPD server socket
 			label.c_str());
 		sync_printf("[TFTPD::start_session] PATH: \"%s\"\n",
 			path.c_str());
+
+
+		// Check for dot dot special directory
+		if (::love_path_has_dotdot(path) == true)
+		{
+			sync_printf("[TFTPD::start_session] ERROR: Requested path \"%s\" contains \"..\" component\n",
+				filename.c_str());
+
+
+			return -6;	// ERROR: Requested path contains ".." component
+		}
 
 
 		// Lookup label
