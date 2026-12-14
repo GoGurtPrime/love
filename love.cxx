@@ -3384,6 +3384,23 @@ int LABEL_FILE::lookup_label(std::string& label,	// - IN: Label to lookup
 	}
 
 
+	// NOTE: Free parsed lines
+	//
+	//  The lines returned by parse_file() are allocated for this lookup
+	//  only. The matching path has already been copied, so release them
+	//  before returning.
+
+
+	// Free parsed lines
+	for (it = lines.begin();
+		it < lines.end();
+		it++)
+	{
+		delete (*it);
+	}
+	lines.clear();
+
+
 	// Check for found label
 	if (label_found != true)
 	{
