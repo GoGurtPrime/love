@@ -4358,15 +4358,15 @@ int BOOTPD::get_request(struct etherpacket* ep,	// - IN: Ethernet packet
 
 	// Get UDP datagram
 	ip_header = (struct ip*)ep->data;
-	udp_header = (struct udphdr*)((unsigned long)ip_header + sizeof(struct ip));
+	udp_header = (struct udphdr*)((char*)ip_header + sizeof(struct ip));
 
 
 #elif defined(__GNUC__) || defined(_WIN32)
 
 
 	// Get UDP datagram
-	ip_header = (struct iphdr*)((unsigned long)ep + sizeof(struct ether_header));
-	udp_header = (struct udphdr*)((unsigned long)ip_header + sizeof(struct iphdr));
+	ip_header = (struct iphdr*)((char*)ep + sizeof(struct ether_header));
+	udp_header = (struct udphdr*)((char*)ip_header + sizeof(struct iphdr));
 
 
 #endif	// __sgi
@@ -4381,7 +4381,7 @@ int BOOTPD::get_request(struct etherpacket* ep,	// - IN: Ethernet packet
 
 
 	// Get BOOTP header
-	bootp_header = (struct bootp*)((unsigned long)udp_header + sizeof(struct udphdr));
+	bootp_header = (struct bootp*)((char*)udp_header + sizeof(struct udphdr));
 
 
 	// Check for label
@@ -14665,7 +14665,7 @@ int TFTPD::read_packet(Socket& tftpd_sock,			// - IN: TFTPD server socket
 
 	// Initialize parse pointer
 	parse_pointer = (char*)buffer;
-	parse_end = (char*)(((unsigned long)buffer) + buffer_length);
+	parse_end = ((char*)buffer) + buffer_length;
 
 
 	// Get opcode
