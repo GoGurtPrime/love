@@ -2803,6 +2803,7 @@ std::string args_trace_path;
 
 
 bool love_path_has_dotdot(const std::string&);
+bool love_path_is_served(const std::string&);
 int sync_printf(const char*,
 	...);
 int sync_dprintf(const char*,
@@ -12326,6 +12327,80 @@ bool love_path_has_dotdot(const std::string& path)	// - IN: Client supplied path
 }
 
 
+// Check that a local path lies under the path of a label
+//
+//  The BOOTP reply hands the client the local path of the requested
+//  file, and the client then asks TFTPD for that path without a label.
+//  Such a path is only served when it is the path of a label, or lies
+//  below one, so that no other file on this host can be read.
+bool love_path_is_served(const std::string& filename)	// - IN: Local path requested by client
+{
+	bool is_served;
+	bool wants_lines;
+	std::string label_local;
+	std::vector<LABEL_FILE::LINE*> lines;
+	std::vector<LABEL_FILE::LINE*>::iterator it;
+
+
+	// Check for dot dot special directory
+	if (::love_path_has_dotdot(filename) == true)
+	{
+		return false;	// ERROR: Path contains ".." component
+	}
+
+
+	// Parse label file
+	wants_lines = true;
+	labels.parse_file(labels_path,
+		wants_lines,
+		lines);
+
+
+	// Traverse label lines
+	is_served = false;
+	for (it = lines.begin();
+		it < lines.end();
+		it++)
+	{
+		// Check for path already found
+		if (is_served != true)
+		{
+			PATH label_path;
+
+
+			// Get local path of label
+			label_local.clear();
+			if ((label_path.set((*it)->path) >= 1) &&
+				(label_path.get_local(label_local) >= 1) &&
+				(label_local.empty() != true))
+			{
+				// Check for label path itself or a path below it
+				if (filename.compare(label_local) == 0)
+				{
+					is_served = true;
+				}
+				else if ((filename.length() > label_local.length()) &&
+					(filename.compare(0,
+						label_local.length(),
+						label_local) == 0) &&
+					((filename[label_local.length()] == '/') ||
+						(filename[label_local.length()] == '\\')))
+				{
+					is_served = true;
+				}
+			}
+		}
+
+
+		// Free parsed line
+		delete (*it);
+	}
+
+
+	return is_served;	// SUCCESS
+}
+
+
 void print_syntax(void)
 {
 	printf("SYNTAX: love [-d] [-t <tracelog file>] <local hostname> <labels file>\n");
@@ -13404,6 +13479,23 @@ int TFTPD::start_session(Socket& server_sock,			// - IN: TFTPD server socket
 
 		sync_printf("[TFTPD::start_session] NONLABELED_TRANSFER: Lookup label \"%s\"\n",
 			filename.c_str());
+
+
+		// NOTE: Access security
+		//
+		//  A path without label is the local path handed out in a BOOTP
+		//  reply. It must be the path of a label or lie below one.
+
+
+		// Check for path below a label path
+		if (::love_path_is_served(filename) != true)
+		{
+			sync_printf("[TFTPD::start_session] ERROR: Requested path \"%s\" is not below any label path\n",
+				filename.c_str());
+
+
+			return -6;	// ERROR: Requested path is not below any label path
+		}
 	}
 
 
