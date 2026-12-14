@@ -10239,15 +10239,17 @@ int RSHD::parse(std::string& command_string,	// - IN: Command string
 
 
 		// Check for leading '/'
-		if (path.at(0) == '/')
+		if ((path.empty() != true) &&
+			(path.at(0) == '/'))
 		{
 			// Delete leading '/'
 			path.erase(path.begin());
 		}
 
 
-		// Add path component
-		if (command->dd.if_filename.add_component(path) < 1)
+		// Add path component, if any
+		if ((path.empty() != true) &&
+			(command->dd.if_filename.add_component(path) < 1))
 		{
 			sync_printf("[RSHD::parse] ERROR: Couldn't add path component to if path\n");
 
@@ -13206,16 +13208,18 @@ int TFTPD::start_session(Socket& server_sock,			// - IN: TFTPD server socket
 
 
 		// Check for leading '/' in path component
-		if (path.at(0) == '/')
+		if ((path.empty() != true) &&
+			(path.at(0) == '/'))
 		{
 			// Delete leading '/' in path component
 			path.erase(path.begin());
 		}
 
 
-		// Add path component to label path
-		if (tftp_path.add_components(path,
-			PATH::os_type::UNIX_OS) < 1)
+		// Add path component to label path, if any
+		if ((path.empty() != true) &&
+			(tftp_path.add_components(path,
+				PATH::os_type::UNIX_OS) < 1))
 		{
 			sync_printf("[TFTPD::start_session] ERROR: Couldn't add path component to label path\n");
 
@@ -13228,16 +13232,18 @@ int TFTPD::start_session(Socket& server_sock,			// - IN: TFTPD server socket
 
 
 		// Check for leading '\\' in path component
-		if (path.at(0) == '\\')
+		if ((path.empty() != true) &&
+			(path.at(0) == '\\'))
 		{
 			// Delete leading '\\' in path component
 			path.erase(path.begin());
 		}
 
 
-		// Add path component to label path
-		if (tftp_path.add_components(path,
-			PATH::os_type::WIN32_OS) < 1)
+		// Add path component to label path, if any
+		if ((path.empty() != true) &&
+			(tftp_path.add_components(path,
+				PATH::os_type::WIN32_OS) < 1))
 		{
 			sync_printf("[TFTPD::start_session] ERROR: Couldn't add path component to label path\n");
 
@@ -16592,7 +16598,8 @@ int main(int argc,	// - IN: Number of command line arguments
 
 
 					// Check for leading '/'
-					if (path.at(0) != '/')
+					if ((path.empty() == true) ||
+						(path.at(0) != '/'))
 					{
 						sync_printf("[::main] WARNING: Path does not begin with '/' = \"%s\"\n",
 							path.c_str());
