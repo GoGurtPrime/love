@@ -2195,6 +2195,17 @@ int Thread::create_thread(void* function,	// - IN: Start function to execute in 
 	}
 
 
+	// NOTE: Detached thread
+	//
+	//  Session threads are never joined. A thread that is neither joined
+	//  nor detached keeps its stack and descriptor allocated after it
+	//  exits, so detach it to have its resources released on exit.
+
+
+	// Detach thread
+	pthread_detach(this->thread_id);
+
+
 #endif	// __sgi || __GNUC__
 
 
