@@ -16572,7 +16572,7 @@ int main(int argc,	// - IN: Number of command line arguments
 				if (ret < 1)
 				{
 					sync_printf("[::main] WARNING: Couldn't set TFTP path from label_path = \"%s\" (ret = %i)\n",
-						label_path,
+						label_path.c_str(),
 						ret);
 
 
@@ -16618,7 +16618,7 @@ int main(int argc,	// - IN: Number of command line arguments
 					if (ret < 1)
 					{
 						sync_printf("[::main] WARNING: Couldn't add path components = \"%s\" to TFTP path = \"%s\" (ret = %i)\n",
-							path,
+							path.c_str(),
 							local_path.c_str(),
 							ret);
 
