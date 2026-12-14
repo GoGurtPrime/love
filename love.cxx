@@ -2521,6 +2521,7 @@ public:
 	// Parse RSH client command
 	int parse(std::string&,
 		std::string&,
+		std::string&,
 		struct rsh*);
 
 
@@ -8360,6 +8361,7 @@ int RSHD::start_session(Socket& client_sock,		// - IN: Client socket
 	struct rsh command;
 	std::string input;
 	std::string cached_path;
+	std::string cached_label;
 	std::string local_path;
 
 
@@ -8891,6 +8893,7 @@ int RSHD::start_session(Socket& client_sock,		// - IN: Client socket
 
 
 	cached_path.clear();
+	cached_label.clear();
 	while (loop_forever)
 	{
 		// NOTE: /bin/sh mode
@@ -8948,6 +8951,7 @@ int RSHD::start_session(Socket& client_sock,		// - IN: Client socket
 		// Parse command
 		if (this->parse(input,
 			cached_path,
+			cached_label,
 			&command) < 1)
 		{
 			sync_printf("[RSHD::start_session] ERROR: Couldn't parse client input string \"%s\"\n",
@@ -9850,7 +9854,8 @@ void* RSHD_start_session(void* arg)	// - IN: Thread argument
 
 
 int RSHD::parse(std::string& command_string,	// - IN: Command string
-	std::string& cached_path,	// - IN: Cached path
+	std::string& cached_path,	// - IN/OUT: Cached label path
+	std::string& cached_label,	// - IN/OUT: Label of cached label path
 	struct rsh* command)		// - OUT: Parsed command
 {
 	unsigned int label_type;
@@ -10226,8 +10231,16 @@ int RSHD::parse(std::string& command_string,	// - IN: Command string
 		}
 
 
+		// NOTE: Cached label path
+		//
+		//  The cached path belongs to the label it was looked up for. A
+		//  session may name another label later on, which must not be
+		//  served from the path of the first one.
+
+
 		// Check for cached label path
-		if (cached_path.length() > 0)
+		if ((cached_path.length() > 0) &&
+			(cached_label.compare(label) == 0))
 		{
 			// DEBUG
 			sync_dprintf("[RSHD::parse] CACHED: Path \"%s\"\n",
@@ -10266,6 +10279,7 @@ int RSHD::parse(std::string& command_string,	// - IN: Command string
 
 			// OUT: Cache path
 			cached_path = label_path;
+			cached_label = label;
 		}
 
 
@@ -10508,7 +10522,8 @@ int RSHD::parse(std::string& command_string,	// - IN: Command string
 
 
 			// Check for cached label path
-			if (cached_path.length() > 0)
+			if ((cached_path.length() > 0) &&
+				(cached_label.compare(label) == 0))
 			{
 				// DEBUG
 				sync_dprintf("[RSHD::parse] CACHED: Path \"%s\"\n",
