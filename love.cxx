@@ -4675,6 +4675,7 @@ int BOOTPD::send_reply(struct bootp* request,	// - IN: BOOTP request
 	bool nullify)		// - IN: Nullify filename
 {
 	unsigned int bytes_address;
+	unsigned int sname_length;
 	struct bootp reply;
 	struct sockaddr_in client_addr;
 
@@ -4804,9 +4805,30 @@ int BOOTPD::send_reply(struct bootp* request,	// - IN: BOOTP request
 	bcopy((void*)request->bp_chaddr,
 		(void*)reply.bp_chaddr,
 		6);
+
+
+	// NOTE: Server host name
+	//
+	//  The server host name comes from the client and need not be
+	//  terminated by a NULL byte. Never copy more than the field holds.
+
+
+	// Get length of server host name
+	for (sname_length = 0;
+		sname_length < sizeof(request->bp_sname);
+		sname_length++)
+	{
+		// Check for NULL byte
+		if (request->bp_sname[sname_length] == '\0')
+		{
+			break;
+		}
+	}
+
+
 	bcopy((void*)request->bp_sname,
 		(void*)reply.bp_sname,
-		strlen((const char*)request->bp_sname));
+		sname_length);
 
 
 	// Check for filename nullify
