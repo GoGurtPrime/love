@@ -4302,6 +4302,7 @@ int BOOTPD::get_request(struct etherpacket* ep,	// - IN: Ethernet packet
 	char* file;
 	unsigned int file_index;
 	unsigned int prefixed_index;
+	unsigned char* ip_bytes;
 	struct bootp* bootp_header;
 	struct udphdr* udp_header;
 
@@ -4372,6 +4373,35 @@ int BOOTPD::get_request(struct etherpacket* ep,	// - IN: Ethernet packet
 #endif	// __sgi
 
 
+#if defined(__GNUC__) || defined(_WIN32)
+
+
+	// Check for IP packet
+	if (ep->ether.ether_type != htons(ETHER_TYPE))
+	{
+		return -3;	// ERROR: Not BOOTP datagram
+	}
+
+
+#endif	// __GNUC__ || _WIN32
+
+
+	// NOTE: IP header
+	//
+	//  The UDP header is expected right after a 20 byte IP header. Only
+	//  IPv4 packets without IP options (first byte 0x45) that carry UDP
+	//  (protocol 17) are looked at any further.
+
+
+	// Check for IPv4 header without options carrying UDP
+	ip_bytes = (unsigned char*)ip_header;
+	if ((ip_bytes[0] != 0x45) ||
+		(ip_bytes[9] != 17))
+	{
+		return -3;	// ERROR: Not BOOTP datagram
+	}
+
+
 	// Check for BOOTP datagram
 	if ((ntohs(udp_header->uh_dport) != IPPORT_BOOTPS) ||
 		(ntohs(udp_header->uh_sport) != IPPORT_BOOTPC))
@@ -4382,6 +4412,13 @@ int BOOTPD::get_request(struct etherpacket* ep,	// - IN: Ethernet packet
 
 	// Get BOOTP header
 	bootp_header = (struct bootp*)((char*)udp_header + sizeof(struct udphdr));
+
+
+	// Check for BOOTP request
+	if (bootp_header->bp_op != BOOTREQUEST)
+	{
+		return -3;	// ERROR: Not BOOTP request
+	}
 
 
 	// Check for label
